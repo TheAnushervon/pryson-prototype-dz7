@@ -33,6 +33,7 @@ body{font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,"Ubuntu Sans",Arial
 .ctx{font-size:12px;color:var(--mute);border-bottom:1px dashed var(--line);padding-bottom:3px;margin-bottom:5px}
 .body div{min-height:1.2em}
 .body .h,.body .b{font-weight:650}
+.body .sp1{padding-top:1rem}.body .sp05{padding-top:.5rem}.body .pb1{padding-bottom:1rem}
 .time{position:absolute;right:10px;bottom:3px;font-size:11px;color:var(--mute)}
 .kb{display:flex;flex-direction:column;gap:4px}
 .ib{font:inherit;font-size:14.5px;text-align:center;background:rgba(255,255,255,.92);color:var(--blue-d);border:1.5px solid #b7c9dc;border-radius:10px;padding:9px 10px;cursor:pointer;min-height:44px}
@@ -132,17 +133,14 @@ function accentFor(p, repeat) {
 }
 function notifLines(p, head) {
   const diff = Math.abs(p.mine - p.now) / p.mine * 100;           // разница в % от цены продавца
-  const dtxt = diff.toFixed(1).replace(".", ",") + "%";
+  const dtxt = diff.toFixed(2).replace(".", ",") + "%";
   const lines = [{t: head, b: true},
     {t: "Товар: " + trunc(p.name, 60)},
     {t: "Конкурент: " + trunc(p.comp, 40)},
-    {t: ""},
-    {t: p.label === "акция площадки" ? "Акция площадки" : "Цена продавца"},
+    {t: p.label === "акция площадки" ? "Акция площадки" : "Цена продавца", sp: "sp1"},
     {t: `${rub(p.was)} → ${rub(p.now)} (${pct(p.was, p.now)})`, b: true},
-    {t: ""},
-    {t: `Ваша цена, конкурент ${p.now < p.mine ? "ниже" : "выше"} на ${dtxt}`},
-    {t: rub(p.mine), b: true},
-    {t: ""}];
+    {t: `Ваша цена на ${dtxt} ${p.mine > p.now ? "больше" : "меньше"}`, sp: "sp05"},
+    {t: rub(p.mine), b: true, sp: "pb1"}];
   if (p.min != null) lines.push({t: p.now < p.min ? `Цена конкурента ниже вашего минимума ${rub(p.min)}`
                                                    : `Ваш минимум ${rub(p.min)}: цена конкурента не ниже вашего минимума`});
   lines.push({t: "Обновлено " + hhmm(new Date(+st.clock - 60000))});
@@ -177,7 +175,7 @@ function render(spec) {
   const b = h("div", "bubble");
   b.appendChild(h("div", "ctx", spec.ctx));
   const body = h("div", "body");
-  spec.lines.forEach(l => body.appendChild(h("div", l.b || l.h ? "b" : "", l.t)));
+  spec.lines.forEach(l => body.appendChild(h("div", ((l.b || l.h) ? "b " : "") + (l.sp || ""), l.t)));
   b.appendChild(body);
   b.appendChild(h("span", "time", hhmm(st.clock)));
   m.appendChild(b);
