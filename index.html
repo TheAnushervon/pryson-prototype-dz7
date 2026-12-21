@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Прайсон: кликабельный прототип бота (ПИ, ДЗ 7)</title>
+<style>
+:root{
+  --bg:#e9eef3; --chat:#dce6ee; --bar:#fff; --ink:#1b2733; --mute:#566676;
+  --blue:#1d63b8; --blue-d:#164e93; --bubble:#fff; --line:#cfd9e3; --warn:#fff6d6; --warn-b:#e0b94a;
+  --ok:#1f9d55;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,"Ubuntu Sans",Arial,sans-serif;background:var(--bg);color:var(--ink)}
+.stage{min-height:100%;display:flex;gap:24px;justify-content:center;align-items:flex-start;padding:20px}
+/* ---------- телефон ---------- */
+.phone{position:relative;width:375px;height:min(780px,calc(100vh - 40px));background:var(--chat);border:1px solid var(--line);
+  border-radius:22px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 10px 30px rgba(20,40,60,.18);flex:none}
+.bar{display:flex;align-items:center;gap:10px;background:var(--bar);padding:10px 12px;border-bottom:1px solid var(--line);flex:none}
+.bar .back{font-size:26px;line-height:1;color:var(--blue);padding:0 4px;user-select:none}
+.avatar{width:38px;height:38px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-weight:700}
+.bar .who{flex:1;min-width:0}
+.bar .name{font-weight:650;line-height:1.15}
+.bar .sub{font-size:12.5px;color:var(--mute)}
+.bar .sub.typing{color:var(--blue)}
+.ib:focus-visible{outline:3px solid #ffb703;outline-offset:2px}
+.chat{flex:1;overflow-y:auto;padding:12px 10px 18px;display:flex;flex-direction:column;gap:8px;scroll-behavior:smooth}
+.chip{align-self:center;background:#4a5d70;color:#fff;font-size:12.5px;border-radius:12px;padding:2px 10px;margin:4px 0}
+.msg{max-width:92%;align-self:flex-start;display:flex;flex-direction:column;gap:4px}
+.bubble{position:relative;background:var(--bubble);border-radius:4px 14px 14px 14px;padding:8px 12px 20px;box-shadow:0 1px 1px rgba(0,0,0,.08);overflow-wrap:anywhere}
+.ctx{font-size:12px;color:var(--mute);border-bottom:1px dashed var(--line);padding-bottom:3px;margin-bottom:5px}
+.body div{min-height:1.2em}
+.body .h,.body .b{font-weight:650}
+.time{position:absolute;right:10px;bottom:3px;font-size:11px;color:var(--mute)}
+.kb{display:flex;flex-direction:column;gap:4px}
+.ib{font:inherit;font-size:14.5px;text-align:center;background:rgba(255,255,255,.92);color:var(--blue-d);border:1.5px solid #b7c9dc;border-radius:10px;padding:9px 10px;cursor:pointer;min-height:44px}
+.ib:hover{background:#fff}
+.ib.accent{background:var(--blue);color:#fff;border-color:var(--blue-d);font-weight:700}
+.ib.accent:hover{background:var(--blue-d)}
+.ib.chosen{box-shadow:0 0 0 3px rgba(31,157,85,.45);border-color:var(--ok)}
+.ib.chosen::before{content:"✓ "}
+.ib.dim,.ib[disabled]{background:#e8eef4;color:#46586a;border-color:#c3cfdb;font-weight:400;cursor:not-allowed}
+.ib.chosen,.ib.chosen[disabled]{background:#fff;color:var(--ink);font-weight:700;cursor:default}
+.ib.dim:hover,.ib[disabled]:hover{background:#e8eef4}
+.ib.chosen:hover,.ib.chosen[disabled]:hover{background:#fff}
+.ib.spin::after{content:"";display:inline-block;width:12px;height:12px;margin-left:8px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;vertical-align:-1px;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.dots{background:var(--bubble);border-radius:4px 14px 14px 14px;padding:10px 14px;align-self:flex-start;display:flex;gap:4px}
+.dots i{width:7px;height:7px;border-radius:50%;background:#9db0c2;animation:bl 1s infinite}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes bl{0%,60%,100%{opacity:.3}30%{opacity:1}}
+.note{align-self:stretch;background:var(--warn);border:1.5px dashed var(--warn-b);border-radius:10px;padding:10px 12px;font-size:13px;color:#5b4500}
+.note b{display:block;margin-bottom:2px}
+/* ---------- мобильная версия ---------- */
+@media (max-width:820px){
+  .stage{padding:0;display:block}
+  .phone{width:100%;height:100dvh;border-radius:0;border:0;box-shadow:none}
+}
+
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  .chat{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+<div class="stage">
+  <main class="phone" aria-label="Чат с ботом Прайсон">
+    <h1 class="sr-only">Прайсон: прототип бота</h1>
+    <header class="bar">
+      <span class="back" aria-hidden="true">‹</span>
+      <div class="avatar" aria-hidden="true">П</div>
+      <div class="who"><div class="name">Прайсон</div><div class="sub" id="sub">бот</div></div>
+    </header>
+    <section class="chat" id="chat" aria-live="polite" aria-label="Переписка"></section>
+  </main>
+
+</div>
+
+<script>
+"use strict";
+/* ---------- мелочи ---------- */
+const $ = s => document.querySelector(s);
+const AUTO_MS = 7000;                                   // через сколько мс приходит следующее уведомление
+const SEQ = ["v", "a"];                                  // порядок уведомлений: обычное снижение цены, затем «акция площадки»
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const rub = n => n.toLocaleString("ru-RU") + "\u00a0₽";
+const trunc = (s, n) => s.length > n ? s.slice(0, n - 1) + "…" : s;
+const pct = (was, now) => { const x = (now - was) / was * 100; return (x < 0 ? "−" : "+") + Math.abs(x).toFixed(1).replace(".", ",") + "%"; };
+const hhmm = d => d.toLocaleTimeString("ru-RU", {hour: "2-digit", minute: "2-digit"});
+const dayName = d => d.toLocaleDateString("ru-RU", {day: "numeric", month: "long"});
+function h(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+/* ---------- мок-данные (ТЗ 3.1: название до 60 символов, конкурент до 40) ---------- */
+const BASE = {name: "Плед флисовый 150×200, серый", short: "Плед флисовый", comp: "Магазин ТекстильДом", mine: 1350, minPrice: 1150};
+const LONG = {name: "Плед флисовый двусторонний утеплённый 150×200 см, серый графитовый, в подарочной упаковке",
+              short: "Плед флисовый двусторонний утеплённый", comp: "Интернет-магазин текстиля и товаров для дома «ТекстильДом» Москва"};
+const VARIANTS = {
+  v: {id: "Э1в", label: "цена продавца",  was: 1290, now: 1190, min: true},
+  a: {id: "Э1а", label: "акция площадки", was: 1290, now: 1090, min: false},
+  b: {id: "Э1б", label: "цена продавца",  was: 1290, now: 1090, min: true},
+  g: {id: "Э1г", label: "цена продавца",  was: 1290, now: 1190, min: false},
+};
+const BUTTONS = [
+  {key: "change", text: "Изменю цену"},
+  {key: "keep",   text: "Не менять"},
+  {key: "remind", text: "Напомнить через 3 дня"},
+];
+
+/* ---------- состояние ---------- */
+const st = {
+  epoch: 0, busy: false, gid: 0, groups: {}, kase: null,
+  clock: new Date(2026, 11, 15, 12, 41), lastDay: null,
+  visited: new Set(), seq: 0,
+  checks: {happy: false, loading: false, empty: false, error: false, overflow: false},
+};
+const opt = () => ({long: false, slow: false});
+
+function product(v, overrides) {
+  const base = Object.assign({}, BASE, opt().long ? LONG : {});
+  return Object.assign(base, {label: v.label, was: v.was, now: v.now, min: v.min ? BASE.minPrice : null}, overrides || {});
+}
+/* ТЗ 3.3: какая кнопка акцентна */
+function accentFor(p, repeat) {
+  if (repeat) return null;                                  // повторное уведомление: кнопки равнозначны
+  if (p.label === "акция площадки") return "remind";
+  if (p.min != null) return p.now < p.min ? "keep" : "change";
+  return null;
+}
+function notifLines(p, head) {
+  const diff = Math.abs(p.mine - p.now) / p.mine * 100;           // разница в % от цены продавца
+  const dtxt = diff.toFixed(1).replace(".", ",") + "%";
+  const lines = [{t: head, b: true},
+    {t: "Товар: " + trunc(p.name, 60)},
+    {t: "Конкурент: " + trunc(p.comp, 40)},
+    {t: ""},
+    {t: p.label === "акция площадки" ? "Акция площадки" : "Цена продавца"},
+    {t: `${rub(p.was)} → ${rub(p.now)} (${pct(p.was, p.now)})`, b: true},
+    {t: ""},
+    {t: `Ваша цена, конкурент ${p.now < p.mine ? "ниже" : "выше"} на ${dtxt}`},
+    {t: rub(p.mine), b: true},
+    {t: ""}];
+  if (p.min != null) lines.push({t: p.now < p.min ? `Цена конкурента ниже вашего минимума ${rub(p.min)}`
+                                                   : `Ваш минимум ${rub(p.min)}: цена конкурента не ниже вашего минимума`});
+  lines.push({t: "Обновлено " + hhmm(new Date(+st.clock - 60000))});
+  return lines;
+}
+const ctxOf = (p, stage) => trunc(p.short, 34) + " · " + stage;
+const truncated = p => p.name.length > 60 || p.comp.length > 40;
+
+/* ---------- вывод в чат ---------- */
+function chatEl() { return $("#chat"); }
+function scrollDown() { const c = chatEl(); c.scrollTop = c.scrollHeight; }
+function dayChip() {
+  const d = dayName(st.clock);
+  if (st.lastDay !== d) { chatEl().appendChild(h("div", "chip", d)); st.lastDay = d; }
+}
+function addNote(title, text) {
+  const n = h("div", "note"); n.appendChild(h("b", null, title)); n.appendChild(document.createTextNode(text));
+  chatEl().appendChild(n); scrollDown();
+}
+function setTyping(on) {
+  $("#sub").textContent = on ? "печатает…" : "бот";
+  $("#sub").classList.toggle("typing", on);
+  const old = chatEl().querySelector(".dots"); if (old) old.remove();
+  if (on) { const d = h("div", "dots"); d.append(h("i"), h("i"), h("i")); chatEl().appendChild(d); scrollDown(); }
+}
+/* spec: {screen, ctx, lines, group, buttons:[{key,text}], accent} */
+function render(spec) {
+  dayChip();
+  st.clock = new Date(+st.clock + 60000);
+  const m = h("div", "msg"); m.dataset.screen = spec.screen;
+  if (spec.group) m.dataset.group = spec.group;
+  const b = h("div", "bubble");
+  b.appendChild(h("div", "ctx", spec.ctx));
+  const body = h("div", "body");
+  spec.lines.forEach(l => body.appendChild(h("div", l.b || l.h ? "b" : "", l.t)));
+  b.appendChild(body);
+  b.appendChild(h("span", "time", hhmm(st.clock)));
+  m.appendChild(b);
+  if (spec.buttons && spec.buttons.length) {
+    const kb = h("div", "kb");
+    spec.buttons.forEach(btn => {
+      const e = h("button", "ib" + (spec.accent === btn.key ? " accent" : ""), btn.text);
+      e.type = "button"; e.dataset.key = btn.key;
+      e.addEventListener("click", () => onPress(spec.group, btn.key, e));
+      kb.appendChild(e);
+    });
+    m.appendChild(kb);
+  }
+  chatEl().appendChild(m); scrollDown();
+  return m;
+}
+async function say(spec) {
+  const ep = st.epoch;
+  setTyping(true);
+  await sleep(opt().slow ? 2200 : 650);
+  if (ep !== st.epoch) return null;
+  setTyping(false);
+  if (opt().slow) st.checks.loading = true;
+  return render(spec);
+}
+
+/* ---------- сценарий (userflow ДЗ4, экраны ДЗ5) ---------- */
+function newGroup(type, kase) { const id = "g" + (++st.gid); st.groups[id] = {type, answered: false, closed: false, kase}; return id; }
+async function sendNotification(vkey) {
+  const ep = st.epoch;
+  if (vkey === "s") {                                          // Э9: сбой данных
+    await say({screen: "Э9", ctx: "Системное сообщение", lines: [
+      {t: "Данные по Ozon не обновляются с 10:20."}, {t: "Уведомления о снижении цен пока не отправляются."}]});
+    if (ep !== st.epoch) return;
+    st.checks.error = true; st.kase = null; refresh(); return;
+  }
+  const v = VARIANTS[vkey], p = product(v);
+  const k = {state: "awaiting", p, group: null, reminded: false, orig: p.was};
+  const g = newGroup("notif", k); k.group = g; st.kase = k;
+  const m = await say({screen: v.id, ctx: ctxOf(p, "решение по цене"), lines: notifLines(p, "Конкурент снизил цену"),
+                       group: g, buttons: BUTTONS, accent: accentFor(p, false)});
+  if (m && truncated(p)) st.checks.overflow = true;
+  refresh();
+}
+async function onPress(gid, key, el) {
+  if (st.busy) return;
+  const g = st.groups[gid];
+  if (g.closed || g.answered) return;                       // один ответ на уведомление: кнопки уже неактивны
+  const k = g.kase, ep = st.epoch;
+  g.answered = true; st.busy = true;
+  lockGroup(gid, el);
+  el.classList.add("spin");
+  await sleep(opt().slow ? 3000 : 450);
+  if (ep !== st.epoch) return;
+  el.classList.remove("spin"); el.classList.add("chosen");
+  let m = null;
+  const p = k.p;
+  if (g.type === "notif") {
+    if (key === "change") {
+      const g2 = newGroup("confirm", k); k.state = "awaitingDone"; k.group = g2; refresh();
+      m = await say({screen: "Э2", ctx: ctxOf(p, "цена в кабинете"), lines: [
+        {t: "Измените цену в кабинете WB/Ozon,"}, {t: "затем вернитесь сюда и нажмите «Готово»."}],
+        group: g2, buttons: [{key: "done", text: "Готово, поменял(а)"}], accent: "done"});
+    } else if (key === "keep") {
+      k.state = "closed";
+      m = await say({screen: "Э4", ctx: ctxOf(p, "решение записано"), lines: [
+        {t: "Записал: не меняем."}, {t: "Новое уведомление придёт, если конкурент снова изменит цену."}]});
+    } else {
+      k.state = "waiting3";
+      m = await say({screen: "Э5", ctx: ctxOf(p, "напоминание"), lines: [
+        {t: "Напомню через 3 дня."}, {t: "Проверю цену конкурента заново."}]});
+      if (m) setTimeout(() => { if (ep === st.epoch) time3(true); }, AUTO_MS);   // имитация «прошло 3 дня»
+    }
+  } else if (g.type === "confirm") {
+    k.state = "closed";
+    m = await say({screen: "Э3", ctx: ctxOf(p, "решение записано"), lines: [
+      {t: "Записал: изменили цену."}, {t: "Новое уведомление придёт, если конкурент снова изменит цену."}]});
+    if (m) st.checks.happy = true;
+  }
+  if (ep === st.epoch) { st.busy = false; refresh(); if (k.state === "closed") nextNotification(); }
+}
+function nextNotification() {
+  if (st.seq >= SEQ.length - 1) return;
+  st.seq++; const ep = st.epoch, v = SEQ[st.seq];
+  setTimeout(() => { if (ep === st.epoch && !st.busy) sendNotification(v); }, AUTO_MS);
+}
+/* после ответа остальные кнопки того же уведомления затемняются (один ответ на уведомление) */
+function lockGroup(gid, pressed) {
+  document.querySelectorAll(".msg").forEach(m => {
+    if (m.dataset.group !== gid) return;
+    m.querySelectorAll(".ib").forEach(b => { b.disabled = true; if (b !== pressed) b.classList.add("dim"); });
+  });
+}
+function closeGroup(gid) {
+  st.groups[gid].closed = true;
+  document.querySelectorAll(".msg").forEach(m => {
+    if (m.dataset.group !== gid) return;
+    m.querySelectorAll(".ib").forEach(b => { b.disabled = true; b.classList.add("dim"); });
+  });
+}
+
+/* ---------- время ---------- */
+function advance(ms) { st.clock = new Date(+st.clock + ms); }
+async function time3(stillLow) {
+  const k = st.kase; if (!k || k.state !== "waiting3" || st.busy) return;
+  const ep = st.epoch; st.busy = true; advance(3 * 24 * 3600e3);
+  if (stillLow) {
+    const p = Object.assign({}, k.p, {was: k.p.now, now: k.p.now - 100});
+    const g = newGroup("notif", k);
+    k.state = "awaiting"; k.group = g; k.reminded = false; k.p = p;
+    const m = await say({screen: "Э6", ctx: ctxOf(p, "решение по цене"), lines: notifLines(p, "Цена конкурента всё ещё снижена"),
+      group: g, buttons: BUTTONS, accent: accentFor(p, true)});
+    if (m && truncated(p)) st.checks.overflow = true;
+  } else {
+    k.state = "closed";
+    await say({screen: "Э7", ctx: ctxOf(k.p, "решение закрыто"), lines: [{t: `Цена вернулась до ${rub(k.orig)}, действий не нужно.`}]});
+  }
+  if (ep === st.epoch) { st.busy = false; refresh(); }
+}
+
+function refresh() {}
+function drawMap() {}
+sendNotification(SEQ[0]);
+</script>
+</body>
+</html>
